@@ -1,0 +1,106 @@
+# AI语音助手 - 最小配置
+# 用于资源受限的环境
+
+version: "1.0.0"
+description: "最小配置 - 资源受限环境"
+
+# 系统设置（最小化）
+system:
+  log_level: "WARNING"
+  log_file: null  # 禁用文件日志
+  max_log_files: 3
+
+# 设备配置
+device:
+  type: "auto"
+  performance_mode: "power_saving"
+
+# 音频配置（最小化）
+audio:
+  sample_rate: 8000  # 更低的采样率
+  chunk_size: 256
+  vad_threshold: 0.7
+  noise_reduction: false  # 禁用降噪
+  echo_cancellation: false
+
+# 唤醒词配置
+wake_word:
+  enabled: true
+  engine: "energy"  # 使用能量检测，不需要Porcupine
+  sensitivity: 0.8
+  keywords: ["hey"]  # 简单的唤醒词
+  detection_timeout: 15
+
+# 语音识别配置
+asr:
+  engine: "vosk"
+  model_path: "models/vosk/zh-cn-small"
+  confidence_threshold: 0.4  # 更低的阈值
+  enable_punctuation: false
+
+# 语音合成配置
+tts:
+  engine: "system"  # 使用系统TTS
+  speed: 1.0
+
+# AI模型配置
+ai:
+  mode: "local"  # 仅使用本地模型
+  confidence_threshold: 0.5
+  
+  local_model:
+    max_tokens: 128  # 非常短的回复
+    temperature: 0.8
+    enable_cache: false  # 禁用缓存节省内存
+  
+  cloud_model:
+    enabled: false  # 禁用云端模型
+
+# 对话管理
+conversation:
+  max_history: 3  # 非常短的历史
+  system_prompt: "简短回答"  # 极简的系统提示
+
+# 技能系统
+skills:
+  enabled: true
+  builtin_skills:
+    - "time"  # 只保留时间技能
+    - "system"
+  skill_timeout: 3
+
+# Web接口（禁用）
+web:
+  enabled: false
+
+# 硬件配置（全部禁用）
+hardware:
+  led:
+    enabled: false
+  buttons:
+    enabled: false
+  temperature:
+    enabled: false
+
+# 性能优化（极度限制）
+performance:
+  max_workers: 1
+  max_concurrent_tasks: 1
+  enable_profiling: false
+  memory_limit_mb: 256
+  cpu_limit: 0.5
+
+# 隐私和安全
+privacy:
+  enable_audio_recording: false
+  enable_data_encryption: false
+  log_sensitive_data: false
+
+# 更新和监控（禁用）
+update:
+  check_for_updates: false
+  auto_update: false
+
+monitoring:
+  enable_metrics: false
+  enable_health_checks: false

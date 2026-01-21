@@ -1,0 +1,201 @@
+version: '3.8'
+
+services:
+  # AI语音助手服务
+  ai-assistant:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.pc
+    image: ai-voice-assistant:latest
+    container_name: ai-voice-assistant
+    restart: unless-stopped
+    
+    # 网络配置
+    networks:
+      - ai-network
+    
+    # 端口映射
+    ports:
+      - "8000:8000"   # Web API
+      - "8001:8001"   # Web Dashboard
+      - "9090:9090"   # 监控指标（可选）
+    
+    # 环境变量
+    environment:
+      - PYTHONPATH=/app
+      - TZ=Asia/Shanghai
+      - AI_ASSISTANT_CONFIG=/app/configs/docker.yaml
+      - LOG_LEVEL=INFO
+      
+      # API密钥（从.env文件加载）
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+    
+    # 卷挂载
+    volumes:
+      # 配置和模型文件
+      - ../configs:/app/configs:ro
+      - ../models:/app/models:ro
+      - ../sounds:/app/sounds:ro
+      
+      # 数据持久化
+      - ai-data:/app/data
+      - ai-logs:/app/logs
+      
+      # 音频设备（Linux）
+      - /dev/snd:/dev/snd  # 音频设备
+      - /tmp/.X11-unix:/tmp/.X11-unix  # X11 socket（可选，用于音频测试）
+    
+    # 设备映射（可选，用于特定硬件）
+    devices:
+      # - /dev/input/event0:/dev/input/event0  # 输入设备
+      # - /dev/video0:/dev/video0  # 摄像头
+    
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '2'
+          memory: 2G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    
+    # 健康检查
+    healthcheck:
+      test: ["CMD", "python", "-c", "import requests; requests.get('http://localhost:8000/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    
+    # 命令参数
+    command: >
+      --config /app/configs/docker.yaml
+      --log-file /app/logs/assistant.log
+      --device auto
+    
+    # 标签
+    labels:
+      - "com.ai-assistant.version=1.0.0"
+      - "com.ai-assistant.description=AI语音助手服务"
+      - "com.ai-assistant.maintainer=your-email@example.com"
+    
+    # 安全配置
+    security_opt:
+      - no-new-privileges:true
+    read_only: false  # 需要写入日志和数据
+    tmpfs:
+      - /tmp:size=100M,mode=1777
+  
+  # PostgreSQL数据库（可选）
+  postgres:
+    image: postgres:15-alpine
+    container_name: ai-postgres
+    restart: unless-stopped
+    networks:
+      - ai-network
+    
+    environment:
+      - POSTGRES_DB=ai_assistant
+      - POSTGRES_USER=ai_user
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-ai_password}
+    
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ai_user -d ai_assistant"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 512M
+  
+  # Redis缓存（可选）
+  redis:
+    image: redis:7-alpine
+    container_name: ai-redis
+    restart: unless-stopped
+    networks:
+      - ai-network
+    
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password}
+    
+    volumes:
+      - redis-data:/data
+    
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+  
+  # Nginx反向代理（可选）
+  nginx:
+    image: nginx:alpine
+    container_name: ai-nginx
+    restart: unless-stopped
+    networks:
+      - ai-network
+    
+    ports:
+      - "80:80"
+      - "443:443"
+    
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./ssl:/etc/nginx/ssl:ro  # SSL证书
+    
+    depends_on:
+      - ai-assistant
+    
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 128M
+
+# 网络配置
+networks:
+  ai-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+          gateway: 172.20.0.1
+
+# 卷配置
+volumes:
+  ai-data:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/../data
+  
+  ai-logs:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ${PWD}/../logs
+  
+  postgres-data:
+    driver: local
+  
+  redis-data:
+    driver: local

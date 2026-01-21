@@ -1,0 +1,92 @@
+# AI语音助手 - NVIDIA Jetson配置
+# 针对Jetson硬件优化
+
+version: "1.0.0"
+description: "Jetson配置 - GPU加速"
+
+# 继承默认配置
+_extends: "default.yaml"
+
+# 设备配置
+device:
+  type: "jetson"
+  id: "nvidia_jetson"
+  performance_mode: "performance"  # Jetson使用性能模式
+
+# AI模型配置（启用GPU加速）
+ai:
+  mode: "hybrid"
+  
+  local_model:
+    device: "cuda"  # 使用GPU
+    precision: "fp16"  # 使用半精度浮点数
+    max_tokens: 1024
+    batch_size: 1
+  
+  cloud_model:
+    # Jetson通常有更好的网络连接
+    timeout: 20
+    max_retries: 3
+
+# 性能优化（Jetson专用）
+performance:
+  max_workers: 6
+  max_concurrent_tasks: 8
+  enable_profiling: true
+  memory_limit_mb: 2048
+  cpu_limit: 0.9
+  
+  # GPU优化
+  gpu:
+    enabled: true
+    memory_fraction: 0.5
+    enable_mixed_precision: true
+    tensor_cores: true
+    max_power_watts: 15
+    
+  # JetPack优化
+  jetpack:
+    enable_power_mode: "MAXN"
+    fan_speed: 100
+    enable_jetson_clocks: true
+
+# 硬件配置
+hardware:
+  led:
+    enabled: true
+    # Jetson GPIO引脚可能需要调整
+    
+  temperature:
+    enabled: true
+    warning_threshold: 80.0  # Jetson有更好的散热
+    critical_threshold: 90.0
+    check_interval: 30
+
+# 视频处理（可选）
+video:
+  enabled: false  # 默认禁用，需要时启用
+  camera_index: 0
+  resolution: "640x480"
+  fps: 30
+  enable_face_detection: false
+  enable_object_detection: false
+  
+  # GPU加速的视频处理
+  gpu_acceleration:
+    enable_cuda: true
+    enable_tensorrt: false  # 需要额外配置
+    enable_opencv_cuda: true
+
+# 边缘计算
+edge_computing:
+  enable_model_optimization: true
+  optimization_level: 2
+  enable_quantization: true
+  quantization_type: "int8"
+  
+  # TensorRT支持
+  tensorrt:
+    enabled: false  # 需要额外安装
+    precision: "FP16"
+    max_workspace_size: 1024
+    enable_dla: false

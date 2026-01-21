@@ -1,0 +1,131 @@
+# AI语音助手 - 树莓派配置
+# 针对树莓派硬件优化
+
+version: "1.0.0"
+description: "树莓派配置 - 硬件优化"
+
+# 继承默认配置
+_extends: "default.yaml"
+
+# 设备配置
+device:
+  type: "rpi"
+  id: "raspberry_pi"
+  performance_mode: "power_saving"  # 树莓派上使用节能模式
+
+# 音频配置（树莓派专用）
+audio:
+  input_device: "seeed-4mic-voicecard"  # ReSpeaker 4麦克风阵列
+  output_device: "seeed-4mic-voicecard"
+  sample_rate: 16000  # 降低采样率以减少计算负担
+  chunk_size: 512     # 较小的块大小以减少延迟
+  vad_threshold: 0.6  # 更高的阈值减少误触发
+  noise_reduction: true
+  echo_cancellation: true
+  gain: 1.2  # 稍微提高增益
+
+# AI模型配置（针对树莓派优化）
+ai:
+  mode: "hybrid"
+  confidence_threshold: 0.6  # 树莓派上使用更低的阈值
+  
+  local_model:
+    max_tokens: 256  # 减少最大令牌数以节省内存
+    enable_cache: true
+    cache_size: 500  # 较小的缓存大小
+  
+  cloud_model:
+    timeout: 45  # 更长的超时时间
+    max_retries: 5  # 更多重试次数
+
+# 硬件配置
+hardware:
+  # LED配置
+  led:
+    enabled: true
+    red_pin: 17
+    green_pin: 27
+    blue_pin: 22
+    brightness: 0.3  # 较低亮度节省电力
+  
+  # 按钮配置
+  buttons:
+    enabled: true
+    button1_pin: 5   # 静音按钮
+    button2_pin: 6   # 重启按钮
+    button3_pin: 13  # 模式切换按钮
+    button4_pin: 19  # 自定义按钮
+  
+  # 温度监控
+  temperature:
+    enabled: true
+    warning_threshold: 65.0  # 树莓派温度阈值较低
+    critical_threshold: 75.0
+    check_interval: 60  # 减少检查频率
+
+# 性能优化（树莓派专用）
+performance:
+  max_workers: 2      # 减少工作线程数
+  max_concurrent_tasks: 3  # 减少并发任务数
+  enable_profiling: false  # 禁用性能分析以节省资源
+  memory_limit_mb: 512     # 限制内存使用
+  cpu_limit: 0.7           # 限制CPU使用率
+  
+  # 树莓派特定优化
+  rpi_optimizations:
+    disable_gui_effects: true
+    enable_swap: true
+    swap_size_mb: 1024
+    gpu_memory_mb: 128
+    overclock: false
+    enable_turbo_mode: false
+
+# 电源管理
+power:
+  enable_power_saving: true
+  sleep_timeout_minutes: 5
+  wake_on_voice: true
+  low_power_mode: true
+  disable_unused_services: true
+  
+  # 服务管理
+  services:
+    disable_bluetooth: true
+    disable_wifi_power_management: false
+    disable_hdmi: true
+    reduce_usb_power: true
+
+# 网络优化
+network:
+  wifi_power_save: true
+  dns_cache: true
+  mtu_size: 1500
+  enable_qos: false
+  
+  # 离线模式支持
+  offline_mode:
+    enabled: true
+    retry_interval: 300
+    fallback_to_local: true
+
+# 存储优化
+storage:
+  enable_compression: true
+  max_log_size: "5MB"
+  cleanup_interval_hours: 24
+  temp_dir: "/tmp/ai_assistant"
+  
+  # SD卡保护
+  sd_card_protection:
+    minimize_writes: true
+    enable_ramdisk: true
+    ramdisk_size_mb: 100
+    log_to_ramdisk: true
+
+# 启动配置
+startup:
+  delay_seconds: 10  # 启动延迟，等待系统稳定
+  check_dependencies: true
+  auto_restart: true
+  restart_delay: 30
+  max_restarts: 3

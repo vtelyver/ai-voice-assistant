@@ -1,0 +1,17 @@
+# 创建Python虚拟环境
+python -m venv venv
+# Windows
+venv\Scripts\activate
+# Linux/Mac
+source venv/bin/activate
+
+# 安装依赖
+pip install -r requirements-dev.txt
+
+# 安装语音识别模型
+pip install vosk
+wget https://alphacephei.com/vosk/models/vosk-model-small-zh-cn-0.22.zip
+unzip vosk-model-small-zh-cn-0.22.zip -d models/
+
+# 下载Whisper模型（可选）
+python -c "import whisper; whisper.load_model('tiny')"
